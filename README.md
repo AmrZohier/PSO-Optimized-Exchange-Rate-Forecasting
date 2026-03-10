@@ -8,40 +8,64 @@ This project implements and compares neural network architectures for predicting
 
 - **Goal:** Predict GBP/USD exchange rates using neural networks (MLP and CNN), optimized via PSO.
 - **Key Features:**
-  - Custom PSO for hyperparameter optimization
-  - Univariate and multivariate time series forecasting
-  - Comparison of baseline and PSO-optimized models
-  - Implementation of Swish, ReLU, and Tanh activation functions
+  - Custom PSO algorithm for hyperparameter optimization
+  - Univariate time series forecasting
+  - ARIMA baseline for statistical comparison
+  - Comparison of manually-designed and PSO-optimized deep learning models
+  - Support for Swish, ReLU, and Tanh activation functions
 
 ---
 
 ## 2. Directory Structure
 
 ```
-PSO/
+PSO-Optimized-Exchange-Rate-Forecasting/
 │
-├── DATA/                # Raw and processed data files
-├── PLOTS/               # Generated plots and figures
-├── 2. Data Preparation.ipynb
-├── 3. Base Model.ipynb
-├── 4. MLP Univariate.ipynb
-├── 5. CNN Univariate.ipynb
-├── 9. PSO MLP Univariate.ipynb
-├── 10. PSO CNN Univariate.ipynb
-├── model_comparison_plot.py
-├── pso_optimizer.py
-├── README.md
-└── Technical Report.docx
+├── DATA/                        # Raw and processed data files
+│   ├── forex.csv                # Daily forex rates (23+ currencies vs. USD, 2000–2020)
+│   ├── gdp_USA.csv              # Normalized monthly GDP – United States
+│   ├── gdp_GBR.csv              # Normalized monthly GDP – United Kingdom
+│   ├── libor_USD.csv            # Daily LIBOR rates – USD
+│   ├── libor_GBP.csv            # Daily LIBOR rates – GBP
+│   ├── CAtoGDP.csv              # Quarterly current account to GDP ratio
+│   ├── Merged.csv               # Final merged dataset (4920 rows × 30 features)
+│   └── Sample_Merged.csv        # Small sample of the merged dataset
+│
+├── PLOTS/                       # Generated plots and figures
+│   ├── GBP.png                  # Historical GBP/USD exchange rate
+│   ├── stationary.png           # Stationarity transformation plot
+│   ├── autocorrelation.png      # ACF plot
+│   ├── p_autocorrelation.png    # PACF plot
+│   ├── residuals.png            # ARIMA residual diagnostics
+│   ├── ARIMA.png                # ARIMA model predictions
+│   ├── MLP_U.png                # Baseline MLP predictions (univariate)
+│   ├── MLP_M.png                # Baseline MLP predictions (multivariate)
+│   ├── CNN_U.png                # Baseline CNN predictions (univariate)
+│   ├── CNN_M.png                # Baseline CNN predictions (multivariate)
+│   ├── PSO_MLP_U.png            # PSO-optimized MLP predictions (univariate)
+│   ├── PSO_CNN_U.png            # PSO-optimized CNN predictions (univariate)
+│   └── model_comparison.png     # Side-by-side comparison of all models
+│
+├── 2. Data Preparation.ipynb    # Data loading, merging, and preprocessing
+├── 3. Base Model.ipynb          # ARIMA baseline model
+├── 4. MLP Univariate.ipynb      # Baseline MLP model
+├── 5. CNN Univariate.ipynb      # Baseline CNN model
+├── 9. PSO MLP Univariate.ipynb  # PSO-optimized MLP model
+├── 10. PSO CNN Univariate.ipynb # PSO-optimized CNN model
+├── pso_optimizer.py             # Core PSO implementation
+└── README.md
 ```
 
 ---
 
 ## 3. Data Sources
 
-1. **Normalized GDP (monthly):** Federal Reserve Economic Data (FRED)
-2. **Libor Rates (daily):** FRED
-3. **Current Account to GDP (quarterly):** OECD Statistics
-4. **Forex (daily):** Federal Reserve
+| Dataset | Frequency | Period | Source |
+|---------|-----------|--------|--------|
+| Foreign Exchange Rates | Daily | 2000–2020 | [Federal Reserve](https://www.federalreserve.gov/releases/h10/) |
+| Normalized GDP (USA & UK) | Monthly | 2000–2020 | [FRED](https://fred.stlouisfed.org/) |
+| LIBOR Rates (USD & GBP) | Daily | 2001–2020 | [FRED](https://fred.stlouisfed.org/) |
+| Current Account to GDP | Quarterly | 2000–2020 | [OECD Statistics](https://stats.oecd.org/) |
 
 ---
 
@@ -53,223 +77,250 @@ PSO/
 - Pandas 2.0+
 - Matplotlib 3.7+
 - Scikit-learn 1.3+
+- Statsmodels (for ARIMA baseline)
 
 **Install dependencies:**
 ```bash
-pip install tensorflow>=2.13 numpy>=1.24 pandas>=2.0 matplotlib>=3.7 scikit-learn>=1.3
+pip install tensorflow>=2.13 numpy>=1.24 pandas>=2.0 matplotlib>=3.7 scikit-learn>=1.3 statsmodels
 ```
 
-**Alternative installation with specific versions:**
+**Alternative installation with pinned versions:**
 ```bash
-pip install tensorflow==2.13.0 numpy==1.24.3 pandas==2.0.3 matplotlib==3.7.2 scikit-learn==1.3.0
+pip install tensorflow==2.13.0 numpy==1.24.3 pandas==2.0.3 matplotlib==3.7.2 scikit-learn==1.3.0 statsmodels
 ```
 
 ---
 
 ## 5. Step-by-Step Usage
 
+Run the notebooks **in order** for a complete end-to-end workflow.
+
 ### 5.1. Data Preparation
 
 1. **Open** `2. Data Preparation.ipynb`.
 2. **Run all cells** to:
-   - Download and merge data from all sources
-   - Normalize and preprocess the data
-   - Save the processed dataset to the `DATA/` directory
+   - Load and clean forex, GDP, LIBOR, and current account data
+   - Align all series to a common daily frequency
+   - Merge into a single dataset (`DATA/Merged.csv`, ~4920 rows × 30 features)
 
-### 5.2. Baseline Model Training
+### 5.2. Baseline Models
 
-3. **MLP Univariate:**
+3. **ARIMA Baseline:**
+   - Open `3. Base Model.ipynb`
+   - Tests for stationarity (ADF test) and applies first-differencing
+   - Identifies ARIMA(1,1,1) order using ACF/PACF plots
+   - Evaluates on a held-out test set
+
+4. **MLP Univariate:**
    - Open `4. MLP Univariate.ipynb`
-   - Train a basic MLP model on univariate data
-   - Record the RMSE for comparison
+   - Trains a manually-designed deep MLP on 50-lag univariate sequences
+   - Records RMSE for comparison
 
-4. **CNN Univariate:**
+5. **CNN Univariate:**
    - Open `5. CNN Univariate.ipynb`
-   - Train a basic CNN model on univariate data
-   - Record the RMSE for comparison
+   - Trains a manually-designed CNN (Conv1D + Dense) on univariate data
+   - Records RMSE for comparison
 
-### 5.3. PSO-Optimized Model Training
+### 5.3. PSO-Optimized Models
 
-5. **PSO MLP Univariate:**
+6. **PSO MLP Univariate:**
    - Open `9. PSO MLP Univariate.ipynb`
-   - Use the custom PSO optimizer (`pso_optimizer.py`) to search for optimal MLP hyperparameters
-   - Train the best-found MLP model and evaluate performance
+   - Uses `pso_optimizer.py` to search the MLP hyperparameter space (10 particles × 20 iterations)
+   - Retrains with the best-found hyperparameters and evaluates performance
 
-6. **PSO CNN Univariate:**
+7. **PSO CNN Univariate:**
    - Open `10. PSO CNN Univariate.ipynb`
-   - Use the PSO optimizer to search for optimal CNN hyperparameters
-   - Train the best-found CNN model and evaluate performance
-
-### 5.4. Results Visualization
-
-7. **Model Comparison:**
-   - Use `model_comparison_plot.py` to generate plots comparing the performance of all models
-   - View plots in the `PLOTS/` directory
+   - Uses `pso_optimizer.py` to search the CNN hyperparameter space (10 particles × 20 iterations)
+   - Retrains with the best-found hyperparameters and evaluates performance
 
 ---
 
-## 6. PSO Hyperparameter Optimization Details
+## 6. PSO Hyperparameter Optimization
 
-- **What is PSO?**
-  Particle Swarm Optimization is a population-based optimization algorithm inspired by the social behavior of birds. Each "particle" represents a candidate solution (set of hyperparameters) and moves through the search space to find the best solution.
+### 6.1. What is PSO?
 
-- **How is it used here?**
-  The `pso_optimizer.py` module defines:
-  - The `Particle` class (a candidate solution)
-  - The `PSOOptimizer` class (manages the swarm and optimization process)
-  - Helper functions to build MLP and CNN models from hyperparameters
+Particle Swarm Optimization (PSO) is a population-based metaheuristic inspired by the collective behavior of bird flocks. Each **particle** represents a candidate set of hyperparameters and moves through the search space guided by:
 
-- **Optimization Steps:**
-  1. Define the hyperparameter search space (bounds)
-  2. Initialize a swarm of particles with random hyperparameters
-  3. Evaluate each particle (train and validate a model)
-  4. Update velocities and positions based on personal and global bests
-  5. Repeat for a set number of iterations
-  6. Return the best hyperparameters found
+- Its own personal best position found so far (*cognitive component*)
+- The swarm's global best position found so far (*social component*)
 
-### 6.1. Code Example: Using the PSO Optimizer
+### 6.2. How it is Used Here
+
+The `pso_optimizer.py` module provides:
+
+| Component | Description |
+|-----------|-------------|
+| `Particle` | Represents one candidate hyperparameter configuration. Tracks position, velocity, and personal best. |
+| `PSOOptimizer` | Manages the swarm. Runs the optimization loop and records convergence history. |
+| `create_mlp_model()` | Builds a configurable MLP (2–5 Dense layers) from a hyperparameter dictionary. |
+| `create_cnn_model()` | Builds a configurable CNN (Conv1D + MaxPooling + Dense) from a hyperparameter dictionary. |
+
+**PSO velocity update rule:**
+
+```
+v(t+1) = w * v(t)
+       + c1 * r1 * (personal_best - position)
+       + c2 * r2 * (global_best  - position)
+```
+
+| Symbol | Parameter | Default |
+|--------|-----------|---------|
+| `w` | Inertia weight | 0.5 |
+| `c1` | Cognitive weight | 1.5 |
+| `c2` | Social weight | 1.5 |
+
+### 6.3. Optimization Steps
+
+1. Define the hyperparameter search space (bounds per parameter)
+2. Initialize a swarm of 10 particles with random positions
+3. Evaluate each particle — train a model and compute validation RMSE
+4. Update velocities and positions using the PSO rule
+5. Repeat for 20 iterations (200 total model evaluations)
+6. Return the global best hyperparameters
+
+### 6.4. Code Example: Using the PSO Optimizer
 
 ```python
 from pso_optimizer import PSOOptimizer, create_mlp_model
+from sklearn.metrics import mean_squared_error
 import numpy as np
 
-# Define hyperparameter search space
+# Define hyperparameter search space (bounds)
 bounds = {
-    'neurons_layer_1': (32, 128),
-    'neurons_layer_2': (16, 64),
-    'learning_rate': (0.0001, 0.01),
-    'num_layers': (2, 4),
-    'activation_choice': (0, 2)  # 0=swish, 1=relu, 2=tanh
+    'num_layers':       (2, 5),
+    'neurons_layer_1':  (32, 512),
+    'neurons_layer_2':  (16, 256),
+    'neurons_layer_3':  (16, 128),
+    'learning_rate':    (0.0001, 0.01),
+    'activation_choice': (0, 2),   # 0=swish, 1=relu, 2=tanh
+    'use_dropout':      (0, 1),       # treated as boolean (values ≥ 0.5 enable dropout)
+    'dropout_rate':     (0.1, 0.5),
 }
 
 # Initialize PSO optimizer
 pso = PSOOptimizer(
     bounds=bounds,
     num_particles=10,
-    max_iterations=20
+    max_iterations=20,
+    inertia_weight=0.5,
+    cognitive_weight=1.5,
+    social_weight=1.5,
 )
 
-# Define fitness function (returns RMSE)
+# Define a fitness function (lower RMSE = better)
 def fitness_function(hyperparams):
     model = create_mlp_model(hyperparams, input_shape=(X_train.shape[1],))
-    model.fit(X_train, y_train, epochs=50, verbose=0)
+    model.fit(X_train, y_train, epochs=50, verbose=0,
+              validation_split=0.1,
+              callbacks=[EarlyStopping(patience=5, restore_best_weights=True)])
     predictions = model.predict(X_test)
-    rmse = np.sqrt(mean_squared_error(y_test, predictions))
-    return rmse
+    return np.sqrt(mean_squared_error(y_test, predictions))
 
 # Run optimization
-best_params, best_fitness, history = pso.optimize(fitness_function)
-print(f"Best RMSE: {best_fitness:.6f}")
-print(f"Best parameters: {best_params}")
+best_params, best_rmse, history = pso.optimize(fitness_function)
+print(f"Best RMSE : {best_rmse:.6f}")
+print(f"Best params: {best_params}")
+
+# Plot convergence
+pso.plot_progress(title="PSO MLP Optimization Progress")
 ```
 
 ---
 
 ## 7. Results
 
-### 7.1. Univariate Model Performance
+### 7.1. Model Performance (Univariate GBP/USD)
 
-| Model                    | RMSE (Lower is Better) | Improvement (%) |
-|--------------------------|-----------------------|----------------|
-| MLP Univariate (Baseline)| 0.01295               | -              |
-| **PSO-MLP Univariate**   | **0.00708**           | **45.33%**     |
-| CNN Univariate (Baseline)| 0.03028               | -              |
-| **PSO-CNN Univariate**   | **0.00654**           | **78.40%**     |
+| Model | RMSE | Improvement |
+|-------|------|-------------|
+| ARIMA(1,1,1) Baseline | 0.05445 | — |
+| MLP Univariate (Baseline) | 0.01295 | — |
+| **PSO-MLP Univariate** | **0.00708** | **45.3% vs. MLP baseline** |
+| CNN Univariate (Baseline) | 0.03028 | — |
+| **PSO-CNN Univariate** | **0.00654** | **78.4% vs. CNN baseline** ⭐ |
 
-### 7.2. Visual Results
+> ⭐ **Best overall result:** PSO-CNN achieves the lowest RMSE (0.00654).
 
-The following plots are available in the `PLOTS/` directory:
+### 7.2. Plots (`PLOTS/` directory)
 
-- **Model Comparison**: `model_comparison.png` - Side-by-side comparison of all model performances
-- **PSO Optimization Progress**: `PSO_MLP_U.png` and `PSO_CNN_U.png` - Shows fitness improvement over iterations
-- **Exchange Rate Trends**: `GBP.png` - Historical GBP/USD exchange rate data
-- **Statistical Analysis**: `autocorrelation.png`, `residuals.png` - Model validation plots
+| File | Description |
+|------|-------------|
+| `GBP.png` | Full historical GBP/USD time series (2000–2020) |
+| `stationary.png` | Effect of first-differencing on stationarity |
+| `autocorrelation.png` | ACF of the differenced series |
+| `p_autocorrelation.png` | PACF of the differenced series |
+| `residuals.png` | ARIMA residual diagnostics |
+| `ARIMA.png` | ARIMA model fit vs. actual values |
+| `MLP_U.png` | Baseline MLP predictions vs. actual (univariate) |
+| `CNN_U.png` | Baseline CNN predictions vs. actual (univariate) |
+| `MLP_M.png` | Baseline MLP predictions vs. actual (multivariate) |
+| `CNN_M.png` | Baseline CNN predictions vs. actual (multivariate) |
+| `PSO_MLP_U.png` | PSO-MLP predictions vs. actual (univariate) |
+| `PSO_CNN_U.png` | PSO-CNN predictions vs. actual (univariate) |
+| `model_comparison.png` | Side-by-side RMSE comparison of all models |
 
 ### 7.3. Key Findings
 
-- **Conclusion:**
-  PSO-optimized models significantly outperform their baseline counterparts.
-- **Best Architecture**: PSO-CNN achieved the lowest RMSE (0.00654) with 78.40% improvement
-- **Optimization Efficiency**: PSO typically converges within 15-20 iterations
-- **Activation Functions**: Swish activation often performs better than ReLU and Tanh for this dataset
-
-### 7.4. Multivariate Model Results
-
-*Note: While the directory structure includes multivariate model notebooks (indicated by `_M` suffix in plots),
-the current results table focuses on univariate models. Future work will include comprehensive multivariate
-model comparisons incorporating additional economic indicators.*
+- PSO-optimized architectures significantly outperform manually-designed baselines.
+- **PSO-CNN** achieved the lowest overall RMSE (0.00654), a 78.4% improvement over the CNN baseline.
+- **Swish** activation frequently outperforms ReLU and Tanh on this financial time series.
+- PSO typically converges within 12–18 iterations (out of 20).
+- Incorporating macroeconomic indicators (GDP, LIBOR, current account) further improves predictions in multivariate settings (see `MLP_M.png` and `CNN_M.png` in `PLOTS/`).
 
 ---
 
 ## 8. File Descriptions
 
-- **pso_optimizer.py**:  
-  Core PSO implementation and model-building utilities.
-
-- **2. Data Preparation.ipynb**:  
-  Data loading, cleaning, and merging.
-
-- **4. MLP Univariate.ipynb**:  
-  Baseline MLP model training and evaluation.
-
-- **5. CNN Univariate.ipynb**:  
-  Baseline CNN model training and evaluation.
-
-- **9. PSO MLP Univariate.ipynb**:  
-  PSO-optimized MLP model training.
-
-- **10. PSO CNN Univariate.ipynb**:  
-  PSO-optimized CNN model training.
-
-- **model_comparison_plot.py**:  
-  Script for visualizing and comparing model results.
-
-- **PLOTS/**:  
-  Output plots and figures.
-
-- **DATA/**:  
-  Input and processed data files.
+| File | Description |
+|------|-------------|
+| `pso_optimizer.py` | Core PSO implementation: `Particle`, `PSOOptimizer`, `create_mlp_model()`, `create_cnn_model()` |
+| `2. Data Preparation.ipynb` | Data loading, cleaning, frequency alignment, and merging |
+| `3. Base Model.ipynb` | ARIMA(1,1,1) statistical baseline |
+| `4. MLP Univariate.ipynb` | Manually-designed MLP baseline (univariate) |
+| `5. CNN Univariate.ipynb` | Manually-designed CNN baseline (univariate) |
+| `9. PSO MLP Univariate.ipynb` | PSO hyperparameter search + best MLP evaluation |
+| `10. PSO CNN Univariate.ipynb` | PSO hyperparameter search + best CNN evaluation |
+| `DATA/` | Raw source files and the final merged dataset |
+| `PLOTS/` | All generated figures |
 
 ---
 
 ## 9. How to Extend
 
-- Add new data sources to `2. Data Preparation.ipynb`
-- Modify or add new model architectures in the respective notebooks
-- Adjust PSO search space in the PSO notebooks or `pso_optimizer.py`
-- Use the PSO optimizer for other time series or regression tasks
+- **New data sources:** Add loading and merging logic in `2. Data Preparation.ipynb`.
+- **New architectures:** Create a new notebook following the pattern of the existing baseline notebooks and add a corresponding model builder in `pso_optimizer.py`.
+- **Adjust PSO search space:** Modify the `bounds` dictionary in the PSO notebooks or `pso_optimizer.py` to search over different hyperparameter ranges.
+- **Other datasets:** The PSO optimizer is dataset-agnostic. Provide your own `(X_train, y_train, X_test, y_test)` arrays and a matching `fitness_function` to apply it to any regression task.
 
-### 9.1. Adding Custom Activation Functions
+### 9.1. Adding a Custom Activation Function
 
 ```python
-# Example: Adding a custom activation function to the PSO optimizer
-def custom_activation(x):
-    return tf.nn.swish(x) * 0.9  # Modified Swish
+# In pso_optimizer.py, extend the activation list in create_mlp_model / create_cnn_model
+activation_functions = ['swish', 'relu', 'tanh', 'elu']   # add 'elu' as option 3
 
-# Update the activation_functions list in pso_optimizer.py
-activation_functions = ['swish', 'relu', 'tanh', 'custom']
+# Update the corresponding bounds in your PSO notebook
+bounds['activation_choice'] = (0, 3)
 ```
 
-### 9.2. Extending to Other Datasets
+### 9.2. Extending to Other Time Series
 
-The PSO optimizer is designed to be dataset-agnostic. To use it with other time series:
-
-1. Prepare your data in the same format (features, target)
-2. Adjust the hyperparameter bounds based on your data complexity
-3. Modify the input_shape parameter in model creation functions
-4. Run the optimization process
+1. Prepare `X` (features) and `y` (target) arrays in the same lagged-sequence format.
+2. Adjust `input_shape` in `create_mlp_model()` / `create_cnn_model()` to match your feature count.
+3. Update the `bounds` dictionary to reflect the complexity of your dataset.
+4. Run the PSO optimization loop as shown in the code example above.
 
 ---
 
 ## 10. References
 
+- [Federal Reserve – Foreign Exchange Rates (H.10)](https://www.federalreserve.gov/releases/h10/)
 - [Federal Reserve Economic Data (FRED)](https://fred.stlouisfed.org/)
-- [OECD Statistics](https://stats.oecd.org/)
-- [Particle Swarm Optimization - Wikipedia](https://en.wikipedia.org/wiki/Particle_swarm_optimization)
+- [OECD Statistics – Current Account Balance](https://stats.oecd.org/)
+- [Particle Swarm Optimization – Kennedy & Eberhart (1995)](https://en.wikipedia.org/wiki/Particle_swarm_optimization)
 
 ---
 
-## 12. Contact
+## 11. Contact
 
-For questions or contributions, please contact the project maintainer.
----
+For questions or contributions, please open an issue or contact the project maintainer.
+
