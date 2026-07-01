@@ -28,10 +28,8 @@ PSO/
 ├── 5. CNN Univariate.ipynb
 ├── 9. PSO MLP Univariate.ipynb
 ├── 10. PSO CNN Univariate.ipynb
-├── model_comparison_plot.py
 ├── pso_optimizer.py
 ├── README.md
-└── Technical Report.docx
 ```
 
 ---
@@ -99,12 +97,6 @@ pip install tensorflow==2.13.0 numpy==1.24.3 pandas==2.0.3 matplotlib==3.7.2 sci
    - Open `10. PSO CNN Univariate.ipynb`
    - Use the PSO optimizer to search for optimal CNN hyperparameters
    - Train the best-found CNN model and evaluate performance
-
-### 5.4. Results Visualization
-
-7. **Model Comparison:**
-   - Use `model_comparison_plot.py` to generate plots comparing the performance of all models
-   - View plots in the `PLOTS/` directory
 
 ---
 
